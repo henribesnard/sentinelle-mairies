@@ -1,0 +1,62 @@
+# Intégration continue de Sentinelle des mairies.
+# Posée par le porteur : les agents ne peuvent pas modifier ce fichier. Ils écrivent les scripts
+# de `ci/`, exécutés ici dès qu'ils existent (spec/SPECIFICATION.md, § 10).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  verifications:
+    name: verifications
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          python-version: "3.12"
+          enable-cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.23.0"
+          package-manager-cache: false
+
+      # Toujours un rapport, même avant le premier test : Cadence compare le nombre de tests
+      # avant et après chaque passe, et refuse une passe sans rapport.
+      - name: Spécification présente
+        run: |
+          rm -rf junit && mkdir junit
+          test -s spec/SPECIFICATION.md
+          printf '%s\n' '<testsuite name="depot" tests="1"><testcase classname="depot" name="specification_presente"/></testsuite>' > junit/depot.xml
+
+      - name: Serveur
+        if: ${{ !cancelled() && hashFiles('ci/serveur.sh') != '' }}
+        run: bash ci/serveur.sh
+      - name: Interface
+        if: ${{ !cancelled() && hashFiles('ci/interface.sh') != '' }}
+        run: bash ci/interface.sh
+      - name: Parcours complets
+        if: ${{ !cancelled() && hashFiles('ci/parcours.sh') != '' }}
+        run: bash ci/parcours.sh
+
+      - name: Publier les rapports de tests
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit
+          path: junit/
+          if-no-files-found: error
+          retention-days: 30
