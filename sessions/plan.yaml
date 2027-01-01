@@ -1,0 +1,26 @@
+# Plan de Sentinelle des mairies — spécification spec/SPECIFICATION.md au commit f583087 (version 1.1).
+projet: "Sentinelle des mairies"
+phases:
+  - code: "0"
+    titre: "Socle"
+    objectif: "le serveur, la file de travaux, les comptes, le modèle de données, l'interface et le lancement par Docker Compose fonctionnent, avec les trois scripts de CI."
+  - code: "1"
+    titre: "Livraison 1 — Voir"
+    objectif: "le porteur importe les vraies données et comprend pourquoi un cas est proposé (D2, D3, score expliqué, file, fiche, démonstration)."
+  - code: "2"
+    titre: "Livraison 2 — Décider"
+    objectif: "le porteur traite dix cas et les cas écartés ne reviennent pas (D1, D4, observations, décisions, adresses légitimes, suivi, notifications, exposition réseau)."
+  - code: "3"
+    titre: "Livraison 3 — Agir"
+    objectif: "le porteur produit un dossier clair, prêt à être relu (PDF, tableau de bord, carte, fiche de commune, exports, documentation d'exploitation)."
+jalons:
+  - code: H01
+    objet: "Essai manuel de la livraison 1 par le porteur sur son poste : import des vrais fichiers ANCT et Afnic, revérification des constats du § 4.5 (valeur de `type` pour une commune, 34 901 communes, colonnes, volumes), mesure de la durée et de la mémoire de l'import Afnic (cible : 15 min, 1 Go), résultats transmis pour `docs/ESSAI-MANUEL.md`."
+  - code: H02
+    objet: "Essai de la livraison 2 par le porteur : traitement de dix cas réels sur son poste et constat que les cas écartés ne reviennent pas, résultats transmis pour `docs/ESSAI-MANUEL.md`."
+suites:
+  - "Page publique de statistiques sans aucune adresse (I4 « éventuelles ») : non livrée en version 1, à décider par le porteur."
+  - "Données de démonstration pour D1, D4, observations et décisions (la session 18 ne couvre que la livraison 1)."
+  - "Seuil minimal de score pour entrer dans la file d'examen : aucun en version 1 (tous les candidats deviennent des cas, triés par score) ; à fixer par le porteur après l'essai H01 s'il le souhaite."
+  - "Remplacement de `dnstwist` par une bibliothèque maintenue si le porteur le demande (Q4) : l'interface `generate_variants` le permet sans toucher au reste."
+  - "Archives Afnic antérieures au premier import, si le porteur en obtient, pour amorcer l'historique de D4."
