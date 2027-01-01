@@ -1,0 +1,117 @@
+# Critique de la spécification — Sentinelle des mairies
+# Spécification lue : spec/SPECIFICATION.md, commit f583087 (en-tête « Version 1.1, 31 décembre 2026 »).
+# Première passe du planificateur, branche plan/v1. Aucun fichier de session n'est écrit avant les réponses.
+
+manques:
+  - "§ 5.1 D1 et § 4.4 : aucun budget de variantes ni de requêtes DNS. Avec `dnstwist`, on compte des centaines à des milliers de variantes par adresse officielle (20 583 sites déclarés), multipliées par les extensions autres que `.fr`, soit des dizaines de millions de requêtes DNS depuis un seul poste. La liste des « autres extensions » n'est pas donnée non plus (voir Q3)."
+  - "§ 5.2 : « sauf changement important, qui est alors expliqué » ne dit pas quels changements font revenir une adresse jugée légitime (nouvelle date de création, site ou messagerie activés, redirection qui ne mène plus au site officiel, hausse du score au-delà d'un seuil ?)."
+  - "§ 6.6 et § 6.1 : aucune période par défaut pour le suivi des cas surveillés ou préoccupants, ni pour la planification des imports (ANCT quotidien, Afnic mensuel). On ne sait pas non plus ce qui rend une date « trop récente » pour le signal « création récente » du § 5.3."
+  - "§ 10 jeu de référence : aucun objectif chiffré de faux positifs ni d'oublis. Rien ne dit non plus ce que « une règle qui les dégrade est refusée » compare : une base figée dans le dépôt ? Avec quelle tolérance ?"
+  - "§ 9 : aucune valeur pour les plafonds (taille d'archive décompressée, taille de la page lue, durée, nombre de redirections). Le plafond de décompression doit dépasser les 726 Mo du fichier Afnic."
+  - "§ 6 et § 11 (livraison 3) : les « exports » ne sont pas décrits (quelles données, quel format en plus du CSV cité au § 9, quels rôles y ont droit)."
+  - "§ 6.6 : les destinataires des notifications ne sont pas dits (relecteurs, lecteurs des communes concernées, administrateur), ni si une notification se marque comme lue."
+  - "§ 3 et § 9 : la gestion des comptes n'est pas détaillée : création du premier administrateur, réinitialisation d'un mot de passe alors qu'aucun courriel ne part (I3), règles de mot de passe, durée de session, seuil de limitation des tentatives. Les rôles se cumulent-ils (un administrateur peut-il relire) ? Un relecteur voit-il toutes les communes ?"
+  - "§ 5.1 et § 5.2 : rien sur les sites officiels hébergés sur une plateforme partagée (sous-domaine d'un hébergeur ou d'une intercommunalité, URL avec chemin), ni sur les adresses officielles hors `.fr` (`.com`, `.org`, extensions régionales `.bzh`, `.alsace`, `.corsica`, `.paris`). Calculer D1 sur le domaine d'un hébergeur produirait des cas absurdes."
+  - "§ 7 : le contenu de la « fiche d'une commune » et de l'écran « journal » n'est pas décrit. On ne sait pas non plus qui lit le journal ni combien de temps il est conservé."
+  - "§ 6.2 : les filtres « type » et « date » sont ambigus. Type de détection D1 à D4 ? Date de création, de détection ou de dernière observation ?"
+  - "§ 6.7 et § 8 : aucune source n'est donnée pour le fond de carte embarqué (contours des départements, outre-mer compris), ni sa licence. Les agents n'atteignent que GitHub, PyPI et npm : il faut une source disponible par l'un d'eux."
+  - "§ 12 : « Un non-technicien comprend une fiche de cas sans aide », comme « interface … intuitive » au § 7, ne se vérifie par aucun test automatisé. Ces points ne peuvent relever que d'une recette humaine du porteur."
+  - "§ 8 : la cible de performance (15 min, moins de 1 Go) vise un « poste courant » sans le définir (processeur, mémoire, disque). Elle ne se mesure ni en CI ni dans le conteneur des agents, qui n'ont pas les vraies données."
+  - "§ 11 : plusieurs éléments ne sont rattachés à aucune livraison : écran des réglages du score, écran du journal, écran des imports, liste des adresses légitimes gérée par l'administrateur (§ 3)."
+  - "§ 5.1 D3 : le parcours d'un cas D3 n'est pas défini. L'adresse examinée y est l'adresse officielle elle-même, donc la vue côte à côte du § 6.3 n'a pas de sens, et le dossier du § 6.5 (Afnic, Cybermalveillance) ne correspond pas forcément au besoin (mettre à jour la déclaration ou réenregistrer le nom)."
+  - "§ 5.3 : aucun score minimal n'est fixé pour qu'un candidat entre dans la file d'examen. Tous les candidats deviennent-ils des cas ?"
+
+contradictions:
+  - "§ 1 (« fonctionne sur un seul poste avec Docker ») et § 13 (« hébergement public » hors périmètre) contre § 3 : le rôle Lecteur porte sur « les communes qui lui sont attribuées », ce qui suppose des agents de plusieurs mairies connectés à l'application. Sur un poste unique sans hébergement, il faut savoir par où ils y accèdent (voir Q1)."
+  - "§ 3 (« Un lecteur ne doit jamais pouvoir lire un cas d'une autre commune ») contre § 5.2 (« Un candidat peut correspondre à plusieurs communes : toutes sont proposées ») : un cas rattaché à plusieurs communes est, pour le lecteur de l'une, un cas « d'une autre commune » aussi (voir Q2)."
+  - "§ 9, premier point (« lecture limitée à la page d'accueil … sans télécharger d'autres ressources ») contre § 9, troisième point (« respect de `robots.txt` ») : respecter `robots.txt` oblige à télécharger `/robots.txt`."
+  - "§ 4.5 (« La première session les revérifie si elle a accès au réseau ») contre § 10 (« Seuls GitHub, PyPI et le registre npm sont joignables ») : data.gouv.fr et afnic.fr sont injoignables depuis le conteneur des agents. La revérification ne peut donc se faire que pendant l'essai manuel du porteur."
+  - "§ 11 (livraison 1 : « score expliqué ») contre § 5.3 : plusieurs signaux du score (messagerie active, site actif, titre de page, redirection vers le site officiel) viennent des observations DNS et web, qui n'arrivent qu'en livraison 2."
+  - "§ 5.1 (réutiliser « une bibliothèque libre et maintenue comme `dnstwist` ») : `dnstwist` est sous licence Apache-2.0, mais son dépôt (github.com/elceef/dnstwist) n'a reçu aucun push depuis le 15 avril 2025, et sa dernière version date du 30 janvier 2025 (20250130). Il n'est donc plus clairement « maintenu » au 1er janvier 2027."
+
+hypotheses:
+  - "Le dépôt ne contient aucun code : `README.md`, `spec/SPECIFICATION.md` et `.github/workflows/ci.yml` seulement. Aucun test ni aucune documentation ne fige de comportement à adapter. Vérifié par `git ls-files` au commit f583087."
+  - "La spécification de référence est `spec/SPECIFICATION.md` au commit f583087, dont l'en-tête indique « Version 1.1, 31 décembre 2026 ». La « version 1 » de la demande de planification désigne ce même fichier."
+  - "`.github/workflows/ci.yml` n'est jamais modifié. Il impose : uv 0.13.13, Python 3.12, Node.js 24.23.0, runner ubuntu-24.04, délai de 45 minutes pour l'ensemble des trois scripts, rapports JUnit dans `junit/` avec un nom propre à chaque script (`junit/depot.xml` est déjà pris par la CI)."
+  - "`ci/serveur.sh` lance PostgreSQL avec `docker run` sur le runner (Docker présent sur ubuntu-24.04). Les tests qui demandent la base sont marqués et sautés seulement dans le conteneur des agents, jamais en CI : le script refuse de tourner en CI si Docker manque."
+  - "Travaux de fond (§ 14, au choix de l'équipe) : file de tâches portée par PostgreSQL (`SELECT … FOR UPDATE SKIP LOCKED`) dans un processus séparé, sans Redis, pour limiter les services et reprendre après arrêt sans doublon. Justification par ADR dans `docs/`."
+  - "Import Afnic : le ZIP est lu en flux (`zipfile` ligne à ligne, sans extraction complète sur disque), avec contrôle de la taille décompressée déclarée et réelle. Seuls sont conservés les noms candidats (D1 à D4), les adresses officielles et leur historique d'états."
+  - "Import : un import se charge dans des tables de travail, puis une bascule transactionnelle le rend visible. Un fichier dont l'en-tête diffère des colonnes constatées (§ 4.1, § 4.2) est refusé avant toute écriture visible."
+  - "L'application télécharge elle-même les fichiers (description data.gouv.fr lue à chaque import ; nom Afnic calculé depuis l'année et le mois, avec repli sur le mois précédent). L'administrateur peut aussi déposer un fichier local, pour l'essai manuel et les postes sans accès direct."
+  - "ANCT : seules les lignes dont `type` désigne une commune sont retenues. La valeur exacte de `type` et le décompte de 34 901 communes restent à revérifier sur le vrai fichier (essai manuel du porteur). Les colonnes `telephone` et `adresse_messagerie` ne sont pas conservées ; seul le domaine de `adresse_messagerie` peut servir d'adresse officielle secondaire (voir Q6)."
+  - "Adresse officielle : le domaine enregistrable est calculé avec la Public Suffix List embarquée. Une liste versionnée de plateformes d'hébergement partagées est exclue de D1, et le cas est signalé « adresse officielle sur plateforme partagée »."
+  - "I5 : des colonnes Afnic, seuls `Nom de domaine`, `Type du titulaire`, `Domaine IDN`, `Date de création`, `Date de retrait du WHOIS` et le bureau d'enregistrement sont conservés. Les colonnes de localisation du titulaire sont ignorées."
+  - "D4 : l'historique commence au premier import, aucune archive antérieure n'étant fournie. Un nom autrefois officiel est repéré comme « repris » quand sa date de création est postérieure à la dernière date où il a été vu officiel, ou quand il réapparaît après avoir été vu retiré. Tant que l'historique est vide, D4 ne remonte rien, et l'interface le dit."
+  - "Observations DNS : résolveur système du poste, requêtes A, AAAA, NS et MX seulement. « Messagerie active » veut dire « enregistrement MX présent », sans aucune connexion SMTP (I1)."
+  - "Lecture web : `robots.txt` est la seule ressource lue en plus de la page d'accueil. Elle est soumise aux mêmes plafonds et au même quota journalier. Un certificat invalide n'empêche pas la lecture : l'erreur est consignée comme signal."
+  - "Agent utilisateur : `SentinelleDesMairies/<version> (+https://github.com/henribesnard/sentinelle-mairies)`."
+  - "Livraison 1 : le score ne s'appuie que sur les signaux tirés des fichiers (ressemblance, mots sensibles, création récente, ancienneté, adresse autrefois officielle). Les signaux observés s'ajoutent en livraison 2. Les réglages du score, le journal et l'écran des imports sont livrés en livraison 1."
+  - "Jeu de référence : ses métriques (faux positifs, oublis) sont figées dans un fichier versionné. La CI échoue si l'une d'elles se dégrade par rapport à ce fichier ; un porteur qui accepte une dégradation modifie le fichier dans la même PR, avec une justification."
+  - "Performance : un test de CI génère un fichier synthétique au format Afnic (taille réduite, environ 1 million de lignes) et vérifie en flux la mémoire maximale et le débit extrapolé. La mesure réelle (10 millions de lignes, 15 min, 1 Go) est faite par le porteur lors de l'essai manuel."
+  - "Carte : les contours des départements (outre-mer en encarts) proviennent d'un paquet npm ou d'un dépôt GitHub sous licence ouverte, à identifier et vérifier pendant la session concernée. La bibliothèque de carte et celle du PDF sont choisies et justifiées par ADR (§ 14)."
+  - "Comptes : le premier administrateur se crée par une commande en ligne (`docker compose run …`). Aucun courriel n'est envoyé ; un mot de passe oublié est réinitialisé par l'administrateur. Hachage Argon2id ; session par cookie `HttpOnly` et `SameSite=Strict`. Les secrets locaux (mot de passe de la base, clé de session) sont générés dans un `.env` ignoré par git."
+  - "Dates et planification en fuseau Europe/Paris ; interface en français seulement."
+  - "Aucune page publique de statistiques n'est livrée en version 1 (I4 dit « éventuelles », § 13 exclut l'hébergement public)."
+  - "Un critère non automatisable (fiche compréhensible par un non-technicien, interface intuitive) est vérifié par une recette humaine du porteur, décrite dans le fichier de recette de la session."
+
+questions:
+  - code: Q1
+    texte: "Qui se connecte à l'application et par où ? Le § 1 parle d'un seul poste, le § 13 exclut l'hébergement public, mais le § 3 prévoit des lecteurs rattachés à des communes. La réponse fixe l'exposition réseau, donc HTTPS, l'attribut `Secure` des cookies, l'adresse d'écoute et la documentation d'exploitation."
+    bloquante: true
+    options:
+      - "Poste local seulement : écoute sur 127.0.0.1, tous les utilisateurs passent par ce poste ; pas de HTTPS à fournir. Les rôles restent, mais les lecteurs des mairies n'ont pas d'accès à distance."
+      - "Réseau local ou intranet : écoute sur 127.0.0.1 par défaut. L'exposition se fait derrière un proxy HTTPS géré par le porteur, documentée et testée (cookies `Secure`, en-têtes de proxy) mais non fournie. Une session de durcissement réseau est ajoutée."
+      - "Accès à distance fourni : le Docker Compose inclut un proxy HTTPS avec certificat (Caddy ou équivalent). Cela ajoute une session et des risques d'exposition, et frôle le § 13 (« hébergement public » hors périmètre)."
+    recommandation: "Réseau local ou intranet : écoute sur 127.0.0.1 par défaut. L'exposition se fait derrière un proxy HTTPS géré par le porteur, documentée et testée (cookies `Secure`, en-têtes de proxy) mais non fournie. Une session de durcissement réseau est ajoutée."
+  - code: Q2
+    texte: "Quand une adresse examinée correspond à plusieurs communes (§ 5.2), un cas est-il une adresse ou un couple adresse et commune ? La réponse fixe le modèle de données, la portée d'une décision et le contrôle d'accès des lecteurs (§ 3). C'est difficile à défaire après la livraison 1."
+    bloquante: true
+    options:
+      - "Un cas par adresse, rattaché à toutes les communes possibles, avec une seule décision. Chaque lecteur d'une de ces communes le voit, avec la liste des communes rattachées. Une adresse jugée légitime l'est pour toutes."
+      - "Un cas par couple adresse et commune, avec une décision par commune. Un lecteur ne voit que le couple de sa commune et jamais le nom des autres. Il y a plus de cas à relire, et une adresse peut être légitime pour une commune et préoccupante pour une autre."
+      - "Un cas par adresse, avec une seule décision. Le lecteur d'une commune le voit, mais la liste des autres communes rattachées lui est masquée."
+    recommandation: "Un cas par adresse, rattaché à toutes les communes possibles, avec une seule décision. Chaque lecteur d'une de ces communes le voit, avec la liste des communes rattachées. Une adresse jugée légitime l'est pour toutes."
+  - code: Q3
+    texte: "Quelles extensions autres que `.fr` vérifier par DNS (D1 et D2), et avec quel budget ? La spécification ne borne ni l'un ni l'autre (§ 4.4, § 5.1)."
+    bloquante: false
+    hypothese: "À défaut : `.com`, `.net`, `.org`, `.eu` et `.info`. Variantes `.fr` confrontées localement au fichier Afnic, sans DNS. DNS seulement pour les 50 variantes les plus proches par adresse officielle et par extension, et pour les variantes `.fr` absentes du dernier fichier. Pas plus de 20 requêtes par seconde, tout le lot repassé une fois par mois. Budget réglable par l'administrateur."
+  - code: Q4
+    texte: "`dnstwist` (Apache-2.0) n'a reçu aucun push depuis avril 2025. Faut-il le garder comme dépendance, malgré le « maintenue » du § 5.1 ?"
+    bloquante: false
+    hypothese: "À défaut : on utilise `dnstwist` à une version figée, isolé derrière une interface interne `generate_variants` couverte par les tests des règles, pour pouvoir le remplacer sans toucher au reste. Si sa version PyPI ne s'installe pas sous Python 3.12, la session le signale et propose une autre bibliothèque libre."
+  - code: Q5
+    texte: "Qu'est-ce qu'un « changement important » qui fait revenir une adresse jugée légitime (§ 5.2) ?"
+    bloquante: false
+    hypothese: "À défaut, l'un des changements suivants : nouvelle date de création (nom réenregistré), apparition d'un enregistrement MX ou d'un site actif qui n'existaient pas lors de la décision, fin de la redirection vers le site officiel, hausse du score de 20 points ou plus. Le cas revient avec le changement expliqué et la décision précédente affichée."
+  - code: Q6
+    texte: "Le domaine de `adresse_messagerie` de la mairie (ANCT), quand il diffère du site déclaré, compte-t-il aussi comme adresse officielle ?"
+    bloquante: false
+    hypothese: "À défaut, oui, pour les domaines non génériques seulement (les messageries grand public comme `orange.fr` ou `wanadoo.fr` sont exclues par une liste versionnée). Seul le domaine est conservé, jamais l'adresse complète."
+  - code: Q7
+    texte: "Quelles périodes par défaut pour la planification des imports et le suivi (§ 6.1, § 6.6), et quelle ancienneté fait une « création récente » (§ 5.3) ?"
+    bloquante: false
+    hypothese: "À défaut : import ANCT chaque nuit, import Afnic chaque semaine (le fichier du mois est pris dès qu'il paraît), nouvelle observation des cas préoccupants chaque jour et des cas surveillés chaque semaine (dans la limite d'une lecture par adresse et par jour). « Création récente » : moins de 90 jours. Tout est réglable par l'administrateur."
+  - code: Q8
+    texte: "Quel objectif de qualité sur le jeu de référence (§ 10) ?"
+    bloquante: false
+    hypothese: "À défaut, pas de seuil absolu : les valeurs de départ sont figées à la première mesure, et toute dégradation est refusée en CI (voir hypothèse sur le jeu de référence). Les chiffres sont publiés dans `docs/`."
+  - code: Q9
+    texte: "Que contiennent les exports (§ 6, livraison 3) et qui peut les faire ?"
+    bloquante: false
+    hypothese: "À défaut : export CSV de la file d'examen filtrée (adresse neutralisée, communes, score, signaux, état, dates, sources), réservé aux relecteurs et administrateurs, journalisé, avec formules neutralisées. Un lecteur n'exporte que les cas de ses communes."
+  - code: Q10
+    texte: "Qui reçoit les notifications du suivi (§ 6.6) ?"
+    bloquante: false
+    hypothese: "À défaut : tous les relecteurs, plus les lecteurs des communes rattachées au cas. Une notification se marque comme lue, individuellement pour chaque utilisateur."
+  - code: Q11
+    texte: "Quels plafonds pour la lecture web et la décompression (§ 9) ?"
+    bloquante: false
+    hypothese: "À défaut : page lue limitée à 1 Mo, 10 s au total, 5 redirections, ports 80 et 443 seulement. Archive décompressée limitée à 2 Go et à un rapport de compression de 20. Valeurs réglables par configuration, pas par l'interface."
+  - code: Q12
+    texte: "Les rôles se cumulent-ils, et un relecteur voit-il toutes les communes (§ 3) ?"
+    bloquante: false
+    hypothese: "À défaut : un compte porte un seul rôle. L'administrateur a aussi les droits du relecteur. Un relecteur voit toutes les communes ; seul le lecteur est limité à ses communes."
+  - code: Q13
+    texte: "Comment traiter un cas D3 (adresse officielle disparue) dans la fiche et le dossier (§ 6.3, § 6.5) ?"
+    bloquante: false
+    hypothese: "À défaut : la fiche D3 montre l'adresse officielle déclarée, son état Afnic et sa date de retrait, sans vue côte à côte. Son dossier recommande de mettre à jour la déclaration sur Service-Public ou de réenregistrer le nom, avec des renvois aux pages officielles de l'Afnic."
