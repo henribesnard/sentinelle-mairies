@@ -1,0 +1,26 @@
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+
+# Rapports de tests (écrits par les scripts de ci/ et par la CI)
+junit/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Node.js
+node_modules/
+
+# Éditeurs et système
+.idea/
+.vscode/
+.DS_Store
